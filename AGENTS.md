@@ -394,18 +394,40 @@ A task is done when:
 
 ---
 
-## Current Documentation Status
+## Current Implementation Status
 
-These files define the intended starting architecture.
+Milestone 1 (Foundation) is built. Milestones 2–6 are not started.
 
-Before coding begins, update:
+### Built
 
-- stack-specific commands,
-- actual repository paths,
-- chosen authentication provider,
-- chosen job runner,
-- chosen AI provider integration,
-- deployment environment,
-- database migration workflow.
+| Area | Where |
+|---|---|
+| Data model — all 14 entities from `spec.md` section 4 | `prisma/schema.prisma` |
+| Authentication | `lib/auth/`, `app/(auth)/` |
+| Authorization and tenant isolation | `lib/auth/capabilities.ts`, `lib/auth/access.ts` |
+| Project CRUD and the confirmation gate | `lib/projects/service.ts`, `app/api/projects/` |
+| Decision log (append-only) | `lib/decisions/log.ts` |
+| App shell, dashboard, project pages | `app/(app)/`, `components/` |
+| Design system | `app/globals.css`, `components/ui/` |
+| Tests | `tests/unit/`, `tests/integration/` |
+
+### Not built
+
+- Idea normalization by the Intake Agent. `lib/projects/summary.ts` composes a
+  deterministic draft from the founder's own words; the confirmation gate around
+  it is complete and tested.
+- Assumption extraction, risk scoring, research, analysis, experiments,
+  scoring, and export. The tables and enums exist and the pages render real
+  (empty) queries against them, so these arrive as behaviour rather than schema.
+- The job worker. `research_runs` carries `attemptCount` and `lockedAt` and is
+  indexed for `FOR UPDATE SKIP LOCKED`; nothing claims work yet.
+- Password reset, email verification, workspace invitations.
+- Playwright end-to-end tests.
+
+### Decisions on record
+
+Stack choices are in `docs/adr/0001-stack-decisions.md`: Auth.js v5, a DB-backed
+job runner, Prisma 7 with the `pg` driver adapter, and the deterministic idea
+summary. Commands and setup are in `CLAUDE.md`.
 
 Do not treat undocumented implementation choices as permanent architecture decisions. Record important decisions in `docs/adr/`.

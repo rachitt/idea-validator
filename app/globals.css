@@ -1,0 +1,174 @@
+@import "tailwindcss";
+
+/*
+  AI Startup Validator — design tokens.
+
+  design.md asks for a calm, credible, analytical surface that reads as a
+  research workspace rather than a chatbot or a dashboard. Three decisions
+  follow from that:
+
+  1. The canvas is a cool drafting-paper grey, not white and not cream. It puts
+     the white cards forward without the warmth that would read as editorial
+     lifestyle rather than analysis.
+  2. Quantitative claims — scores, thresholds, weights, dates — are set in mono.
+     Numbers in this product are measurements with rationale behind them, and
+     typography says so before any label does.
+  3. Semantic colour is never the only signal. Every status token has a matching
+     label and icon at the component level (design.md, "Color semantics").
+*/
+
+:root {
+  --canvas: #eff2f5;
+  --surface: #ffffff;
+  --surface-sunken: #f6f8fa;
+  --surface-raised: #ffffff;
+
+  --border: #dce1e7;
+  --border-strong: #c0c9d3;
+
+  --ink: #131a21;
+  --ink-muted: #596674;
+  --ink-faint: #7e8b99;
+  --ink-inverse: #ffffff;
+
+  /* Supporting evidence, verified assumptions, met thresholds. */
+  --support: #0f7365;
+  --support-soft: #e2f0ed;
+  --support-border: #a8d3cb;
+
+  /* Contradicting evidence, failed thresholds, invalidated assumptions. */
+  --contradict: #a93f2b;
+  --contradict-soft: #f9eae6;
+  --contradict-border: #e2b7aa;
+
+  /* Unverified, stale, or awaiting confirmation. */
+  --caution: #96690c;
+  --caution-soft: #faf0da;
+  --caution-border: #ddc287;
+
+  /* Primary action and system-neutral emphasis. */
+  --action: #1f3d75;
+  --action-hover: #1a3363;
+  --action-soft: #e8edf6;
+  --action-border: #b3c2dd;
+
+  --focus: #2f6fd0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #0d1218;
+    --surface: #151d25;
+    --surface-sunken: #10171e;
+    --surface-raised: #1b242e;
+
+    --border: #253039;
+    --border-strong: #37454f;
+
+    --ink: #e6ecf2;
+    --ink-muted: #9aa8b6;
+    --ink-faint: #71808e;
+    --ink-inverse: #0d1218;
+
+    --support: #4ec1a9;
+    --support-soft: #10312c;
+    --support-border: #1f5a50;
+
+    --contradict: #e08466;
+    --contradict-soft: #33201a;
+    --contradict-border: #5e3a2e;
+
+    --caution: #d7a648;
+    --caution-soft: #30260f;
+    --caution-border: #574620;
+
+    --action: #86a9e4;
+    --action-hover: #9dbaea;
+    --action-soft: #17233a;
+    --action-border: #2e4368;
+
+    --focus: #6ea3ec;
+  }
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-surface-raised: var(--surface-raised);
+
+  --color-border-subtle: var(--border);
+  --color-border-strong: var(--border-strong);
+
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-faint: var(--ink-faint);
+  --color-ink-inverse: var(--ink-inverse);
+
+  --color-support: var(--support);
+  --color-support-soft: var(--support-soft);
+  --color-support-border: var(--support-border);
+
+  --color-contradict: var(--contradict);
+  --color-contradict-soft: var(--contradict-soft);
+  --color-contradict-border: var(--contradict-border);
+
+  --color-caution: var(--caution);
+  --color-caution-soft: var(--caution-soft);
+  --color-caution-border: var(--caution-border);
+
+  --color-action: var(--action);
+  --color-action-hover: var(--action-hover);
+  --color-action-soft: var(--action-soft);
+  --color-action-border: var(--action-border);
+
+  --color-focus: var(--focus);
+
+  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", monospace;
+  --font-serif: var(--font-newsreader), ui-serif, Georgia, serif;
+
+  --radius-control: 0.375rem;
+  --radius-card: 0.625rem;
+}
+
+@layer base {
+  html {
+    background-color: var(--canvas);
+    color: var(--ink);
+  }
+
+  body {
+    font-family: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+    /* design.md: "Avoid tiny metadata text." 15px is the floor for body copy. */
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /*
+    One visible focus treatment everywhere, so keyboard users never lose their
+    position (spec.md section 16).
+  */
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  /* Tabular figures keep score columns from shifting as values change. */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

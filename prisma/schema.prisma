@@ -1,0 +1,651 @@
+// AI Startup Validator — data model.
+// Mirrors spec.md section 4 (Core Entities). Field names are camelCase in
+// Prisma and snake_case in Postgres via @map, matching the spec's field list.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum WorkspaceRole {
+  owner
+  admin
+  editor
+  viewer
+}
+
+enum WorkspacePlan {
+  free
+  pro
+  team
+}
+
+enum ProjectStatus {
+  draft
+  analyzing
+  active
+  paused
+  validated_for_pilot
+  invalidated
+  archived
+}
+
+enum AssumptionCategory {
+  problem
+  customer
+  buyer
+  solution
+  pricing
+  distribution
+  competition
+  retention
+  technical_feasibility
+  economics
+  founder_advantage
+  regulatory
+  other
+}
+
+enum AssumptionSource {
+  founder
+  ai
+  collaborator
+}
+
+enum AssumptionStatus {
+  unverified
+  testing
+  partially_supported
+  supported
+  contradicted
+  invalidated
+}
+
+enum EvidenceStance {
+  supporting
+  contradicting
+  neutral
+}
+
+enum EvidenceType {
+  payment
+  deposit
+  pilot
+  repeated_usage
+  referral
+  demo_request
+  signup
+  customer_interview
+  survey
+  public_discussion
+  review
+  competitor_data
+  market_report
+  search_trend
+  founder_observation
+  other
+}
+
+enum EvidenceStrength {
+  very_weak
+  weak
+  medium
+  strong
+  very_strong
+}
+
+enum VerificationStatus {
+  unverified
+  verified
+  disputed
+  rejected
+}
+
+enum FreshnessStatus {
+  current
+  aging
+  stale
+  unknown
+}
+
+enum ResearchRunStatus {
+  queued
+  running
+  partial
+  completed
+  failed
+  cancelled
+}
+
+enum AgentType {
+  intake
+  assumption_analyst
+  market_research
+  competitor_analyst
+  skeptical_investor
+  customer_advocate
+  distribution_analyst
+  technical_feasibility
+  economics_analyst
+  synthesis
+  experiment_designer
+}
+
+enum AgentRunStatus {
+  queued
+  running
+  completed
+  failed
+  cancelled
+}
+
+enum ExperimentStatus {
+  draft
+  ready
+  running
+  completed
+  inconclusive
+  cancelled
+}
+
+enum ExperimentMethod {
+  customer_interview
+  problem_interview
+  concierge_test
+  payment_test
+  deposit_test
+  landing_page_test
+  fake_door_test
+  prototype_usability_test
+  manual_service_pilot
+  outbound_response_test
+  pricing_test
+  retention_test
+  other
+}
+
+enum ExperimentOutcome {
+  supports
+  contradicts
+  inconclusive
+}
+
+enum ScoreDimension {
+  problem_severity
+  problem_frequency
+  current_spending
+  buyer_clarity
+  market_accessibility
+  differentiation
+  technical_feasibility
+  distribution_feasibility
+  retention_potential
+  founder_advantage
+  evidence_confidence
+}
+
+enum Recommendation {
+  insufficient_evidence
+  clarify_problem
+  narrow_customer
+  test_willingness_to_pay
+  test_distribution
+  run_concierge_pilot
+  build_prototype
+  proceed_to_pilot
+  pause
+  invalidate
+}
+
+enum DecisionType {
+  idea_summary_confirmed
+  assumption_edited
+  research_completed
+  score_changed
+  experiment_completed
+  recommendation_changed
+  project_status_changed
+  evidence_rejected
+  correction
+}
+
+enum DecisionActor {
+  user
+  ai
+  system
+}
+
+enum ExportFormat {
+  markdown
+  pdf
+  csv
+}
+
+enum ExportStatus {
+  queued
+  running
+  completed
+  failed
+  expired
+}
+
+// ---------------------------------------------------------------------------
+// Identity (Auth.js models plus product fields)
+// ---------------------------------------------------------------------------
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime? @map("email_verified")
+  passwordHash  String?   @map("password_hash")
+  avatarUrl     String?   @map("avatar_url")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  accounts            Account[]
+  sessions            Session[]
+  ownedWorkspaces     Workspace[]         @relation("WorkspaceOwner")
+  memberships         WorkspaceMember[]
+  createdProjects     Project[]           @relation("ProjectCreatedBy")
+  ownedExperiments    Experiment[]        @relation("ExperimentOwner")
+  enteredEvidence     Evidence[]          @relation("EvidenceEnteredBy")
+  recordedResults     ExperimentResult[]  @relation("ResultRecordedBy")
+  confirmedDecisions  DecisionLogEntry[]  @relation("DecisionConfirmedBy")
+  createdExports      Export[]            @relation("ExportCreatedBy")
+
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String  @map("user_id")
+  type              String
+  provider          String
+  providerAccountId String  @map("provider_account_id")
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique @map("session_token")
+  userId       String   @map("user_id")
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+// ---------------------------------------------------------------------------
+// Tenancy
+// ---------------------------------------------------------------------------
+
+model Workspace {
+  id        String        @id @default(cuid())
+  name      String
+  slug      String        @unique
+  ownerId   String        @map("owner_id")
+  plan      WorkspacePlan @default(free)
+  createdAt DateTime      @default(now()) @map("created_at")
+  updatedAt DateTime      @updatedAt @map("updated_at")
+
+  owner    User              @relation("WorkspaceOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  members  WorkspaceMember[]
+  projects Project[]
+
+  @@index([ownerId])
+  @@map("workspaces")
+}
+
+model WorkspaceMember {
+  id          String        @id @default(cuid())
+  workspaceId String        @map("workspace_id")
+  userId      String        @map("user_id")
+  role        WorkspaceRole @default(editor)
+  joinedAt    DateTime      @default(now()) @map("joined_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+  @@index([userId])
+  @@map("workspace_members")
+}
+
+// ---------------------------------------------------------------------------
+// Projects
+// ---------------------------------------------------------------------------
+
+model Project {
+  id                      String          @id @default(cuid())
+  workspaceId             String          @map("workspace_id")
+  name                    String
+  slug                    String
+  status                  ProjectStatus   @default(draft)
+  ideaSummary             String?         @map("idea_summary")
+  ideaSummaryConfirmedAt  DateTime?       @map("idea_summary_confirmed_at")
+  targetCustomer          String?         @map("target_customer")
+  buyer                   String?
+  problem                 String?
+  proposedSolution        String?         @map("proposed_solution")
+  currentAlternative      String?         @map("current_alternative")
+  pricingHypothesis       String?         @map("pricing_hypothesis")
+  distributionHypothesis  String?         @map("distribution_hypothesis")
+  founderAdvantage        String?         @map("founder_advantage")
+  currentEvidenceSummary  String?         @map("current_evidence_summary")
+  opportunityScore        Int?            @map("opportunity_score")
+  evidenceConfidence      Int?            @map("evidence_confidence")
+  recommendation          Recommendation?
+  recommendationRationale String?         @map("recommendation_rationale")
+  createdById             String          @map("created_by")
+  createdAt               DateTime        @default(now()) @map("created_at")
+  updatedAt               DateTime        @updatedAt @map("updated_at")
+  archivedAt              DateTime?       @map("archived_at")
+
+  workspace   Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy   User               @relation("ProjectCreatedBy", fields: [createdById], references: [id])
+  assumptions Assumption[]
+  evidence    Evidence[]
+  researchRuns ResearchRun[]
+  analyses    Analysis[]
+  experiments Experiment[]
+  scores      ScoreSnapshot[]
+  decisionLog DecisionLogEntry[]
+  exports     Export[]
+
+  @@unique([workspaceId, slug])
+  @@index([workspaceId, status])
+  @@map("projects")
+}
+
+// ---------------------------------------------------------------------------
+// Assumptions
+// ---------------------------------------------------------------------------
+
+model Assumption {
+  id               String             @id @default(cuid())
+  projectId        String             @map("project_id")
+  statement        String
+  category         AssumptionCategory
+  source           AssumptionSource   @default(ai)
+  importanceScore  Int                @default(50) @map("importance_score")
+  uncertaintyScore Int                @default(50) @map("uncertainty_score")
+  dependencyScore  Int                @default(50) @map("dependency_score")
+  riskScore        Int                @default(0) @map("risk_score")
+  riskFormulaVersion String           @default("v1") @map("risk_formula_version")
+  status           AssumptionStatus   @default(unverified)
+  confidence       Int                @default(0)
+  rationale        String?
+  createdAt        DateTime           @default(now()) @map("created_at")
+  updatedAt        DateTime           @updatedAt @map("updated_at")
+
+  project     Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  evidence    Evidence[]
+  experiments Experiment[]
+
+  @@index([projectId, riskScore])
+  @@map("assumptions")
+}
+
+// ---------------------------------------------------------------------------
+// Evidence
+// ---------------------------------------------------------------------------
+
+model Evidence {
+  id                 String             @id @default(cuid())
+  projectId          String             @map("project_id")
+  assumptionId       String?            @map("assumption_id")
+  type               EvidenceType
+  stance             EvidenceStance
+  claim              String
+  summary            String?
+  excerpt            String?
+  sourceUrl          String?            @map("source_url")
+  sourceTitle        String?            @map("source_title")
+  sourceAuthor       String?            @map("source_author")
+  publishedAt        DateTime?          @map("published_at")
+  collectedAt        DateTime           @default(now()) @map("collected_at")
+  strength           EvidenceStrength   @default(weak)
+  relevanceScore     Float              @default(0) @map("relevance_score")
+  freshnessStatus    FreshnessStatus    @default(unknown) @map("freshness_status")
+  enteredById        String?            @map("entered_by")
+  verificationStatus VerificationStatus @default(unverified) @map("verification_status")
+  researchRunId      String?            @map("research_run_id")
+  createdAt          DateTime           @default(now()) @map("created_at")
+  updatedAt          DateTime           @updatedAt @map("updated_at")
+
+  project     Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assumption  Assumption?  @relation(fields: [assumptionId], references: [id], onDelete: SetNull)
+  enteredBy   User?        @relation("EvidenceEnteredBy", fields: [enteredById], references: [id], onDelete: SetNull)
+  researchRun ResearchRun? @relation(fields: [researchRunId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, stance])
+  @@index([assumptionId])
+  @@map("evidence")
+}
+
+// ---------------------------------------------------------------------------
+// Research and agent execution
+// ---------------------------------------------------------------------------
+
+model ResearchRun {
+  id                    String            @id @default(cuid())
+  projectId             String            @map("project_id")
+  status                ResearchRunStatus @default(queued)
+  scope                 Json?
+  workflowVersion       String            @default("v1") @map("workflow_version")
+  model                 String?
+  startedAt             DateTime?         @map("started_at")
+  completedAt           DateTime?         @map("completed_at")
+  errorCode             String?           @map("error_code")
+  errorMessage          String?           @map("error_message")
+  sourceCount           Int               @default(0) @map("source_count")
+  acceptedEvidenceCount Int               @default(0) @map("accepted_evidence_count")
+  rejectedEvidenceCount Int               @default(0) @map("rejected_evidence_count")
+  tokenUsage            Int               @default(0) @map("token_usage")
+  estimatedCost         Decimal           @default(0) @map("estimated_cost") @db.Decimal(10, 4)
+  attemptCount          Int               @default(0) @map("attempt_count")
+  lockedAt              DateTime?         @map("locked_at")
+  createdAt             DateTime          @default(now()) @map("created_at")
+
+  project   Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  agentRuns AgentRun[]
+  analyses  Analysis[]
+  evidence  Evidence[]
+
+  @@index([projectId, status])
+  @@index([status, lockedAt])
+  @@map("research_runs")
+}
+
+model AgentRun {
+  id            String         @id @default(cuid())
+  researchRunId String         @map("research_run_id")
+  agentType     AgentType      @map("agent_type")
+  status        AgentRunStatus @default(queued)
+  inputJson     Json?          @map("input_json")
+  outputJson    Json?          @map("output_json")
+  promptVersion String         @default("v1") @map("prompt_version")
+  model         String?
+  toolCallsJson Json?          @map("tool_calls_json")
+  tokenUsage    Int            @default(0) @map("token_usage")
+  latencyMs     Int?           @map("latency_ms")
+  startedAt     DateTime?      @map("started_at")
+  completedAt   DateTime?      @map("completed_at")
+  errorCode     String?        @map("error_code")
+
+  researchRun ResearchRun @relation(fields: [researchRunId], references: [id], onDelete: Cascade)
+
+  @@index([researchRunId, agentType])
+  @@map("agent_runs")
+}
+
+model Analysis {
+  id                  String         @id @default(cuid())
+  projectId           String         @map("project_id")
+  researchRunId       String?        @map("research_run_id")
+  supportingArgument  String         @map("supporting_argument")
+  skepticalArgument   String         @map("skeptical_argument")
+  unresolvedQuestions Json           @map("unresolved_questions")
+  strategicOptions    Json           @map("strategic_options_json")
+  recommendation      Recommendation
+  confidence          Int
+  citedEvidenceIds    Json           @map("cited_evidence_ids")
+  createdAt           DateTime       @default(now()) @map("created_at")
+
+  project     Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  researchRun ResearchRun? @relation(fields: [researchRunId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, createdAt])
+  @@map("analyses")
+}
+
+// ---------------------------------------------------------------------------
+// Experiments
+// ---------------------------------------------------------------------------
+
+model Experiment {
+  id                     String           @id @default(cuid())
+  projectId              String           @map("project_id")
+  assumptionId           String?          @map("assumption_id")
+  title                  String
+  hypothesis             String
+  participantProfile     String           @map("participant_profile")
+  method                 ExperimentMethod
+  instructions           String
+  successThreshold       String           @map("success_threshold")
+  failureThreshold       String           @map("failure_threshold")
+  interpretationRules    String?          @map("interpretation_rules")
+  timeboxDays            Int              @map("timebox_days")
+  estimatedEffort        String?          @map("estimated_effort")
+  estimatedCost          Decimal?         @map("estimated_cost") @db.Decimal(10, 2)
+  expectedEvidenceStrength EvidenceStrength @map("expected_evidence_strength")
+  status                 ExperimentStatus @default(draft)
+  ownerId                String?          @map("owner_id")
+  startDate              DateTime?        @map("start_date")
+  dueDate                DateTime?        @map("due_date")
+  createdAt              DateTime         @default(now()) @map("created_at")
+  updatedAt              DateTime         @updatedAt @map("updated_at")
+
+  project    Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assumption Assumption?        @relation(fields: [assumptionId], references: [id], onDelete: SetNull)
+  owner      User?              @relation("ExperimentOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  results    ExperimentResult[]
+
+  @@index([projectId, status])
+  @@index([assumptionId])
+  @@map("experiments")
+}
+
+model ExperimentResult {
+  id                     String            @id @default(cuid())
+  experimentId           String            @map("experiment_id")
+  participantOrSource    String            @map("participant_or_source")
+  observedBehavior       String            @map("observed_behavior")
+  quantitativeResult     Json?             @map("quantitative_result_json")
+  qualitativeNotes       String?           @map("qualitative_notes")
+  outcome                ExperimentOutcome
+  evidenceStrength       EvidenceStrength  @map("evidence_strength")
+  confidence             Int
+  attachmentUrl          String?           @map("attachment_url")
+  recordedById           String?           @map("recorded_by")
+  recordedAt             DateTime          @default(now()) @map("recorded_at")
+
+  experiment Experiment @relation(fields: [experimentId], references: [id], onDelete: Cascade)
+  recordedBy User?      @relation("ResultRecordedBy", fields: [recordedById], references: [id], onDelete: SetNull)
+
+  @@index([experimentId])
+  @@map("experiment_results")
+}
+
+// ---------------------------------------------------------------------------
+// Scoring and history
+// ---------------------------------------------------------------------------
+
+model ScoreSnapshot {
+  id                      String         @id @default(cuid())
+  projectId               String         @map("project_id")
+  dimension               ScoreDimension
+  score                   Int
+  rationale               String
+  supportingEvidenceIds   Json           @map("supporting_evidence_ids")
+  contradictingEvidenceIds Json          @map("contradicting_evidence_ids")
+  formulaVersion          String         @default("v1") @map("formula_version")
+  createdAt               DateTime       @default(now()) @map("created_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, dimension, createdAt])
+  @@map("score_snapshots")
+}
+
+model DecisionLogEntry {
+  id                String        @id @default(cuid())
+  projectId         String        @map("project_id")
+  decisionType      DecisionType  @map("decision_type")
+  title             String
+  description       String?
+  rationale         String?
+  evidenceIds       Json          @map("evidence_ids")
+  previousState     Json?         @map("previous_state_json")
+  newState          Json?         @map("new_state_json")
+  suggestedBy       DecisionActor @default(system) @map("suggested_by")
+  confirmedById     String?       @map("confirmed_by")
+  correctsEntryId   String?       @map("corrects_entry_id")
+  createdAt         DateTime      @default(now()) @map("created_at")
+
+  project     Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  confirmedBy User?              @relation("DecisionConfirmedBy", fields: [confirmedById], references: [id], onDelete: SetNull)
+  corrects    DecisionLogEntry?  @relation("DecisionCorrection", fields: [correctsEntryId], references: [id], onDelete: SetNull)
+  correctedBy DecisionLogEntry[] @relation("DecisionCorrection")
+
+  @@index([projectId, createdAt])
+  @@map("decision_log_entries")
+}
+
+model Export {
+  id          String       @id @default(cuid())
+  projectId   String       @map("project_id")
+  format      ExportFormat
+  status      ExportStatus @default(queued)
+  storageUrl  String?      @map("storage_url")
+  createdById String?      @map("created_by")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  expiresAt   DateTime?    @map("expires_at")
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy User?   @relation("ExportCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([projectId, createdAt])
+  @@map("exports")
+}

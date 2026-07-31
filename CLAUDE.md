@@ -441,18 +441,57 @@ Do not rewrite unrelated files.
 
 ## Commands
 
-Update these commands to match the repository once initialized.
+The repository uses **pnpm**.
 
 ```bash
-npm install
-npm run dev
-npm run lint
-npm run typecheck
-npm test
-npm run test:e2e
-npm run db:migrate
-npm run db:seed
+pnpm install
+pnpm dev            # Next.js dev server on http://localhost:3000
+pnpm build          # production build
+pnpm lint           # ESLint
+pnpm typecheck      # tsc --noEmit
+pnpm test           # Vitest (unit + integration)
+pnpm test:watch     # Vitest in watch mode
+
+pnpm db:generate    # regenerate the Prisma client into lib/generated/
+pnpm db:migrate     # create and apply a migration
+pnpm db:deploy      # apply existing migrations (CI and production)
+pnpm db:reset       # drop, recreate, migrate, seed — destroys local data
+pnpm db:seed        # demo founder and project for local development
+pnpm db:studio      # Prisma Studio
 ```
+
+First-time setup:
+
+```bash
+pnpm install
+cp .env.example .env          # then fill in AUTH_SECRET: openssl rand -base64 32
+createdb -p 5433 idea_validator
+createdb -p 5433 idea_validator_test
+pnpm db:migrate
+pnpm db:seed
+pnpm dev
+```
+
+`pnpm test:e2e` is not wired up yet. Playwright arrives with the end-to-end
+journey in Milestone 6.
+
+> **Local Postgres runs on port 5433, not 5432.** Port 5432 on this machine is
+> held by a different, password-protected instance.
+
+---
+
+## Stack Decisions
+
+Recorded in `docs/adr/0001-stack-decisions.md`. In short:
+
+| Choice | Decision |
+|---|---|
+| Authentication | Auth.js v5, Credentials provider, Prisma adapter, JWT sessions |
+| Database | PostgreSQL 17 (local, port 5433), Prisma 7 with the `pg` driver adapter |
+| Background jobs | DB-backed — `ResearchRun` / `AgentRun` rows are the queue |
+| AI provider | Anthropic API, from Milestone 2 |
+| Testing | Vitest, with integration tests against a separate `idea_validator_test` database |
+| Migrations | `prisma migrate`, configured through `prisma.config.ts` |
 
 ---
 
