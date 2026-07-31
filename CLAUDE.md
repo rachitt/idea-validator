@@ -446,6 +446,7 @@ The repository uses **pnpm**.
 ```bash
 pnpm install
 pnpm dev            # Next.js dev server on http://localhost:3000
+pnpm worker         # job worker — run alongside `pnpm dev` for AI workflows
 pnpm build          # production build
 pnpm lint           # ESLint
 pnpm typecheck      # tsc --noEmit
@@ -474,6 +475,11 @@ pnpm dev
 
 `pnpm test:e2e` is not wired up yet. Playwright arrives with the end-to-end
 journey in Milestone 6.
+
+**Running an analysis locally** needs three things at once: `pnpm dev`,
+`pnpm worker`, and `ANTHROPIC_API_KEY` in `.env`. Without the key the worker
+refuses to start rather than claiming runs it would fail — enqueued runs simply
+wait.
 
 > **Local Postgres runs on port 5433, not 5432.** Port 5432 on this machine is
 > held by a different, password-protected instance.

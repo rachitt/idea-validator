@@ -396,7 +396,8 @@ A task is done when:
 
 ## Current Implementation Status
 
-Milestone 1 (Foundation) is built. Milestones 2–6 are not started.
+Milestones 1 (Foundation) and 2 (Assumption engine) are built. Milestones 3–6
+are not started.
 
 ### Built
 
@@ -407,27 +408,39 @@ Milestone 1 (Foundation) is built. Milestones 2–6 are not started.
 | Authorization and tenant isolation | `lib/auth/capabilities.ts`, `lib/auth/access.ts` |
 | Project CRUD and the confirmation gate | `lib/projects/service.ts`, `app/api/projects/` |
 | Decision log (append-only) | `lib/decisions/log.ts` |
+| Provider-agnostic AI layer, structured outputs | `lib/ai/` |
+| Bounded agent contract and runner | `agents/types.ts`, `lib/ai/run-agent.ts` |
+| Intake and Assumption Analyst agents | `agents/`, `prompts/`, `schemas/` |
+| Deterministic versioned risk scoring | `lib/scoring/` |
+| DB-backed job queue and worker | `lib/jobs/`, `scripts/worker.ts` |
+| Idea-analysis workflow (resumable) | `workflows/` |
+| Assumption map, workflow progress panel | `components/domain/`, `app/(app)/` |
 | App shell, dashboard, project pages | `app/(app)/`, `components/` |
 | Design system | `app/globals.css`, `components/ui/` |
 | Tests | `tests/unit/`, `tests/integration/` |
 
 ### Not built
 
-- Idea normalization by the Intake Agent. `lib/projects/summary.ts` composes a
-  deterministic draft from the founder's own words; the confirmation gate around
-  it is complete and tested.
-- Assumption extraction, risk scoring, research, analysis, experiments,
-  scoring, and export. The tables and enums exist and the pages render real
-  (empty) queries against them, so these arrive as behaviour rather than schema.
-- The job worker. `research_runs` carries `attemptCount` and `lockedAt` and is
-  indexed for `FOR UPDATE SKIP LOCKED`; nothing claims work yet.
+- **Verification against the live API.** No `ANTHROPIC_API_KEY` has been
+  available, so no agent has run against Anthropic. Everything below the
+  provider boundary is tested against a stub (`tests/setup/fake-provider.ts`).
+- Research, evidence collection, analysis synthesis, experiments, result
+  tracking, project-level scoring, and export. Tables and enums exist and the
+  pages render real (empty) queries, so these arrive as behaviour, not schema.
+- Assumption merging (`spec.md` 6.3 lists it alongside edit, add, and delete).
+- Rescoring an assumption when evidence is added — arrives with the evidence
+  engine.
 - Password reset, email verification, workspace invitations.
 - Playwright end-to-end tests.
 
 ### Decisions on record
 
-Stack choices are in `docs/adr/0001-stack-decisions.md`: Auth.js v5, a DB-backed
-job runner, Prisma 7 with the `pg` driver adapter, and the deterministic idea
-summary. Commands and setup are in `CLAUDE.md`.
+- `docs/adr/0001-stack-decisions.md` — Auth.js v5, DB-backed job runner,
+  Prisma 7 with the `pg` driver adapter, deterministic idea summary.
+- `docs/adr/0002-agent-architecture.md` — the model/code boundary, why coverage
+  rules and risk scoring live in application code, and why workflows resume at
+  stage granularity.
+
+Commands and setup are in `CLAUDE.md`.
 
 Do not treat undocumented implementation choices as permanent architecture decisions. Record important decisions in `docs/adr/`.

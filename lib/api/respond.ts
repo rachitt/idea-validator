@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import type { ZodError, ZodType } from "zod";
 
+import { EvidenceLossNotConfirmedError } from "@/lib/assumptions/service";
 import { ACCESS_STATUS, isAccessError } from "@/lib/auth/errors";
+import { isAiError } from "@/lib/ai";
 import { ProjectNotReadyError } from "@/lib/projects/service";
 
 export type ApiErrorBody = {
@@ -93,6 +95,25 @@ export function handleRouteError(error: unknown): NextResponse {
       Object.fromEntries(
         error.missingFields.map((field) => [field, ["This field is required."]]),
       ),
+    );
+  }
+
+  if (error instanceof EvidenceLossNotConfirmedError) {
+    return jsonError(
+      409,
+      "evidence_loss_not_confirmed",
+      `This assumption has ${error.evidenceCount} linked evidence ${
+        error.evidenceCount === 1 ? "item" : "items"
+      }. Deleting it will unlink them. Confirm to continue.`,
+    );
+  }
+
+  // AiError already carries a user-safe message with no provider detail in it.
+  if (isAiError(error)) {
+    return jsonError(
+      error.code === "not_configured" ? 503 : 502,
+      error.code,
+      error.userMessage,
     );
   }
 

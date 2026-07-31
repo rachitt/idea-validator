@@ -463,6 +463,10 @@ model ResearchRun {
   projectId             String            @map("project_id")
   status                ResearchRunStatus @default(queued)
   scope                 Json?
+  /// Per-stage progress. The worker resumes from the first incomplete stage,
+  /// which is what makes a retried run idempotent, and the UI polls this to
+  /// render the workflow progress panel (design.md, "Loading States").
+  stages                Json?
   workflowVersion       String            @default("v1") @map("workflow_version")
   model                 String?
   startedAt             DateTime?         @map("started_at")

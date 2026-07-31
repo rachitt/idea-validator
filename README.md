@@ -47,6 +47,13 @@ password printed by the seed script.
 > This machine's Homebrew PostgreSQL listens on **5433**; port 5432 is held by a
 > different instance. Adjust `DATABASE_URL` if yours differs.
 
+To run an analysis you also need `ANTHROPIC_API_KEY` in `.env` and the job
+worker running alongside the dev server:
+
+```bash
+pnpm worker
+```
+
 ```bash
 pnpm test        # unit and integration tests
 pnpm lint
@@ -55,10 +62,18 @@ pnpm typecheck
 
 ## Status
 
-Milestone 1 (Foundation) is complete: authentication, workspaces, the full data
-model, the authorization layer, project CRUD, the idea-confirmation gate, and
-the app shell.
+**Milestone 1 (Foundation)** — authentication, workspaces, the full data model,
+the authorization layer, project CRUD, the idea-confirmation gate, app shell.
 
-Assumption extraction, research, analysis, experiments, and scoring are
-specified but not yet built. See the status table in
+**Milestone 2 (Assumption engine)** — the AI layer with schema-validated
+structured outputs, two bounded agents (Intake and Assumption Analyst),
+deterministic versioned risk scoring, a resumable job queue, and the assumption
+map.
+
+The agents have not yet been run against the live Anthropic API — no key was
+available during development. Everything below the provider boundary is covered
+by tests against a stub.
+
+Research, evidence collection, analysis synthesis, experiments, and export are
+specified but not built. See the status table in
 [`AGENTS.md`](AGENTS.md#current-implementation-status).
